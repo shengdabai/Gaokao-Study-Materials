@@ -1,120 +1,50 @@
-# gaokao-study-materials
+# 高考备考资料与练习工具
 
-AI 高考备考助手：拍照解题、知识库搜索、备考资料库、错题本，一站式陪你冲刺高考
+为高考复习整理学习计划、各科要点、参考讲解和错题。网页也提供拍题分析和知识检索。仓库自带的文字资料可以直接阅读，网页的完整功能需要配置服务端。
 
-## Business Context
+## 先看资料，或本机启动
 
-- **Category:** education product
-- **Audience:** learners, teachers, parents, and education operators who need a clearer learning or exam-prep workflow.
-- **Repository status:** Public repository. Keep examples, docs, and issues free of credentials, private data, and machine-specific paths.
-- **Topics:** ai, education, gaokao, gemini, react, study-tools, typescript
-
-## What This Project Is For
-
-- AI 高考备考助手：拍照解题、知识库搜索、备考资料库、错题本，一站式陪你冲刺高考.
-- Give users a concrete learning workflow instead of a loose collection of content.
-- Make practice, feedback, review, or recommendation steps easier to repeat.
-
-## Where It Fits
-
-This repository supports productized learning workflows: diagnostic input, guided practice, review loops, and clearer handoff between learner, teacher, and software.
-
-## Technical Overview
-
-- **Primary language:** TypeScript
-- **Detected stack:** TypeScript, Node.js, Vite, React, Tailwind CSS
-- **Default branch:** `main`
-- **Visibility:** `PUBLIC`
-- **License:** MIT License
-
-## Repository Map
-
-- `components`
-- `api`
-- `LICENSE`
-- `README.md`
-- `SECURITY.md`
-- `config.ts`
-- `index.css`
-- `index.html`
-- `index.tsx`
-- `knowledge-base.ts`
-- `metadata.json`
-- `package-lock.json`
-
-## Quick Start
-
-Use the commands that match the current project state:
+- **只想看资料**：打开 [knowledge-base.ts](knowledge-base.ts)，查找 `STUDY_PLAN`、`SUBJECT_GUIDES` 和 `BLOGGERS`，分别对应冲刺计划、各科指南和推荐链接。不需要安装依赖或配置密钥。内置冲刺计划标题为 2025 年，不代表本年度考试安排。
+- **想核对网页入口**：使用 Node.js 22.12+（22.x）或 Node.js 24。第一次安装依赖可能需要联网。
 
 ```bash
-npm install
-npm run dev
-npm run preview
+git clone https://github.com/shengdabai/Gaokao-Study-Materials.git
+cd Gaokao-Study-Materials
+npm ci
+npm run dev -- --host 127.0.0.1 --port 3000 --strictPort
+```
+
+打开 <http://127.0.0.1:3000/>。未配置 `GEMINI_API_KEY` 时，页面只显示配置提示和「重新检查服务配置」，包括资料库在内的完整应用不会开放。即使只配了知识库 Webhook，这个网页门槛也不变。退出试用时在终端按 Ctrl+C。
+
+## 功能与数据边界
+
+| 功能 | 实际入口和边界 |
+| --- | --- |
+| 资料库 | [资料页](components/ResourcesTab.tsx)展示仓库自带的计划和各科指南。名师推荐是站外链接，头像也可能从第三方加载。 |
+| 拍题分析 | [`POST /api/analyze`](api/analyze.js)会通过配置的 Gemini 服务处理题图。选图只用于浏览器预览，点「开始 AI 分析」才发送。 |
+| 知识检索 | [`POST /api/search`](api/search.js)收到问题后，如果配置了 `WEBHOOK_URL`，先尝试知识库检索。Webhook 不可用或没有可用结果时，可由 Gemini 生成并标为「AI 智能生成」。两者都没配时不会返回本地搜索结果。 |
+| 错题本 | 分析完成后可手动保存题图和解析。[存储代码](storage/notebookDb.ts)优先用当前浏览器的 IndexedDB，并保留本地回退逻辑。搜索词历史另存于 `localStorage`。没有跨设备同步，清除站点数据可能丢失记录。 |
+
+本机开发模式由 [Vite 配置](vite.config.ts)提供三个 API。可在开发服务端环境（例如本机的 `.env.local`）配置 `GEMINI_API_KEY`，并按需设置 `WEBHOOK_URL` 与 `WEBHOOK_TOKEN`；不要把凭据写进 `VITE_*`、前端文档或 Git。[`GET /api/status`](api/status.js)只返回配置状态，不会验证凭据是否有效，也不会调用供应商。静态构建与 `npm run preview` 不会自动提供这些开发 API。
+
+试用在线功能时，请使用自制题图或有权使用的样例，不提交含姓名、学校、成绩、账号或个人笔记的真实学生资料。配置知识库或模型后，问题或题图会发往相应的外部服务。
+
+## 验证与资料来源
+
+```bash
+npm run lint   # TypeScript 类型检查
+npm test
 npm run build
-npm run lint
 ```
 
-| Command | Purpose |
-|---|---|
-| `npm install` | Install project dependencies. |
-| `npm run dev` | vite |
-| `npm run preview` | vite preview |
-| `npm run build` | vite build |
-| `npm run lint` | tsc --noEmit |
+[离线测试](tests/)用样本核对 API 输入处理、配置缺失和浏览器存储行为，不需要真实题图或供应商账号。这些检查不证明答案正确、老师推荐有效，也不证明提分。请结合教材与考试机构的当年资料核对内容和解题步骤。
 
-## Operating Notes
+原有资料和推荐来源随 [知识库文件](knowledge-base.ts)保留。仓库的 [MIT 许可证](LICENSE)不代表第三方头像、视频、题目或站外资料都获准转载。需要重用外部材料时，请保留出处并核对原权利人的许可。安全问题按 [SECURITY.md](SECURITY.md)报告。
 
-- Keep real credentials out of the repository. Use local environment files, GitHub repository secrets, or the deployment platform secret manager.
-- If a `.env.example` file exists, treat it as documentation only; never commit filled-in `.env` files.
-- Before publishing screenshots, demos, or client examples, remove private names, internal paths, account IDs, and API endpoints.
-- The `Repository Hygiene` workflow is a lightweight guardrail, not a replacement for product-specific tests.
+## 关于
 
-## Delivery Checklist
+由 [Tony Sheng](https://github.com/shengdabai) 开发维护。相关项目：
 
-- [ ] README describes the user, business outcome, and operating boundary.
-- [ ] Setup or preview commands are current and do not rely on private machine state.
-- [ ] No real secrets, private user data, or machine-local state are tracked.
-- [ ] Screenshots, demos, or sample outputs are safe to share publicly when the repository is public.
-- [ ] Product-specific tests or smoke checks are documented before production use.
-
-## Roadmap
-
-- Tighten the fastest path from clone to useful demo.
-- Add project-specific screenshots, sample outputs, or a short walkthrough where useful.
-- Promote repeated manual steps into scripts, tests, or documented workflows.
-- Keep security, privacy, and licensing boundaries explicit as the project evolves.
-
-## Maintainer Notes
-
-Maintained by [Tony Sheng](https://github.com/shengdabai). This README is written as a business-facing handoff: it should help a future collaborator, client, or reviewer understand why the repository exists, how to inspect it, and what must be true before it is reused or shipped.
-
-## 项目结构
-
-```
-gaokao/
-├── index.tsx           # 主应用组件
-├── knowledge-base.ts   # 知识库数据（GetNote 同步）
-├── index.html          # HTML 入口
-├── index.css           # 样式
-├── config.ts           # 科目与标签配置
-├── vite.config.ts      # Vite 构建配置
-├── api/                # 服务端代理接口（analyze / search / status）
-├── components/         # 资料库、错题本等 UI 组件
-└── storage/            # IndexedDB 持久化层
-```
-
-## 🤝 关于与连接
-
-本项目由 **Tony（盛）** 开发维护。Tony 是一名中文培训师，累计服务 6000+ 学员，长期用 AI 打造中文教学与备考工具，希望让更多考生用得上、用得起好工具。
-
-如果这个项目对你有帮助，欢迎 ⭐ Star 支持，也欢迎关注我的 GitHub [@shengdabai](https://github.com/shengdabai)。
-
-### 相关项目
-
-- [gaokao-600](https://github.com/shengdabai/gaokao-600) —— 高考冲刺逆袭计划
-- [gaokao-review](https://github.com/shengdabai/gaokao-review) —— 高考复习
-- [gaokao-assistant](https://github.com/shengdabai/gaokao-assistant) —— 高考助手
-
-## License
-
-MIT License — 见根目录 [LICENSE](./LICENSE) 文件。
+- [gaokao-600](https://github.com/shengdabai/gaokao-600)
+- [gaokao-review](https://github.com/shengdabai/gaokao-review)
+- [gaokao-assistant](https://github.com/shengdabai/gaokao-assistant)
